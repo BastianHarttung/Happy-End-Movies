@@ -1,3 +1,4 @@
+import type { JSX } from "react";
 import classes from "./SearchResultBox.module.scss";
 import { useNavigate } from "react-router-dom";
 import { FaSmileBeam, FaSadTear } from "react-icons/fa";

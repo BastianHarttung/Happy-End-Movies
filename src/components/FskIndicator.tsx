@@ -1,3 +1,4 @@
+import type { JSX } from "react";
 import classes from "./FskIndicator.module.scss";
 import {useState} from "react";
 import {TFskAges} from "../models/types";

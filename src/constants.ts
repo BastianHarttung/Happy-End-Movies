@@ -157,7 +157,7 @@ export const emptyPerson: IPersonAllData = {
   }
 }
 
-const k = process.env.REACT_APP_API_KEY_TMDB;
+const k = import.meta.env.VITE_API_KEY_TMDB;
 
 //---------------URLs from TMDB API-------------------------------------
 

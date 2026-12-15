@@ -2,7 +2,6 @@ import "./App.scss";
 import { useEffect } from "react";
 import { Route, BrowserRouter, Routes } from "react-router-dom";
 import { observer } from "mobx-react";
-import "dotenv/config";
 import { firebaseAuth } from "./firebase-config";
 import { useAuthState } from "react-firebase-hooks/auth";
 import { ROUTES } from "./models/routes";
@@ -47,13 +46,13 @@ function App() {
   if (loading)
     return (
       <main className="d-flex-center">
-        <LoadingMovieStreifen />;
+        <LoadingMovieStreifen />
       </main>
     );
   if (error) return <>Error</>;
 
   return (
-    <BrowserRouter basename="/happy-end-movies">
+    <BrowserRouter basename={import.meta.env.BASE_URL}>
       <div>
         {openUserSettings && <ModalUserSettings />}
         {openPasswordResetModal && <ModalPasswordReset />}
