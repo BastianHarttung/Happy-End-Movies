@@ -1,5 +1,4 @@
 import classes from "./Pagination.module.scss";
-import { useEffect, useState } from "react";
 //Icons
 import ArrowRightIcon from "../assets/icons/chevron-right.svg";
 import ArrowLeftIcon from "../assets/icons/chevron-left.svg";
@@ -16,27 +15,33 @@ interface IDots {
   after: boolean;
 }
 
+// Number of pages shown before/after the active page
+const PAGE_RANGE = 2;
+
 const Pagination = ({
   totalPages,
   activePage,
   changePage,
   totalResults,
 }: IPaginationProps) => {
-  const [dots, setDots] = useState<IDots>({ before: false, after: false });
+  const lastPage: number =
+    totalPages.length > 0 ? totalPages[totalPages.length - 1] : 1;
 
-  // Set Dots
-  useEffect(() => {
-    if (activePage > 4) {
-      setDots((prevState) => ({ ...prevState, before: true }));
-    } else if (activePage <= 4) {
-      setDots((prevState) => ({ ...prevState, before: false }));
-    } else if (activePage <= totalPages[totalPages.length - 1] - 4) {
-      setDots((prevState) => ({ ...prevState, after: true }));
-    } else if (activePage > totalPages[totalPages.length - 1] - 4) {
-      setDots((prevState) => ({ ...prevState, after: false }));
-    }
-  }, [activePage, totalPages]);
+  // Pages shown between first and last page (activePage +/- 2)
+  const middlePages: number[] = totalPages.filter(
+    (page) =>
+      page > 1 &&
+      page < lastPage &&
+      page >= activePage - PAGE_RANGE &&
+      page <= activePage + PAGE_RANGE
+  );
 
+  const dots: IDots = {
+    before: middlePages.length > 0 && middlePages[0] > 2,
+    after:
+      middlePages.length > 0 &&
+      middlePages[middlePages.length - 1] < lastPage - 1,
+  };
 
   return (
     <section className={classes.paginationSection}>
@@ -56,14 +61,7 @@ const Pagination = ({
           1
         </span>
         {dots.before && <span className={classes.dots}>...</span>}
-        {totalPages
-          .slice(1) //Delete fist Page
-          .slice(0, -1) //Delete Last Page
-          .slice(
-            Math.max(0, activePage - 4),
-            Math.min(activePage + 1, totalPages.length)
-          )
-          .map((page) => (
+        {middlePages.map((page) => (
             <span
               key={page}
               onClick={() => changePage(page)}
@@ -75,24 +73,22 @@ const Pagination = ({
             </span>
           ))}
         {dots.after && <span className={classes.dots}>...</span>}
-        <span
-          className={
-            activePage !== totalPages.length
-              ? classes.pageBtn
-              : classes.activePageBtn
-          }
-          onClick={() => changePage(totalPages.length - 1)}
-        >
-          {totalPages[totalPages.length - 1]}
-        </span>
+        {lastPage > 1 && (
+          <span
+            className={
+              activePage !== lastPage ? classes.pageBtn : classes.activePageBtn
+            }
+            onClick={() => changePage(lastPage)}
+          >
+            {lastPage}
+          </span>
+        )}
         <img
           src={ArrowRightIcon}
           alt="Next"
           title="Nächste Seite"
           className={classes.pageArrow}
-          onClick={() => {
-            changePage(Math.min(activePage + 1, totalPages.length));
-          }}
+          onClick={() => changePage(Math.min(activePage + 1, lastPage))}
         />
       </div>
 

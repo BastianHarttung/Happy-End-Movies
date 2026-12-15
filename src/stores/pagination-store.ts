@@ -1,7 +1,7 @@
 import { makeAutoObservable } from "mobx";
 import { IPaginationStoreInterface } from "../models/interfaces/stores-interfaces/pagination-store-interface";
 
-class PaginationStore {
+export class PaginationStore {
   totalResults: number = 0;
 
   totalPages: number = 0;

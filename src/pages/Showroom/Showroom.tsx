@@ -19,14 +19,10 @@ const Showroom = () => {
 
   const { activePage, pageLength, pagesArray, setActivePage } = paginationStore;
 
-  const index: number = activePage * pageLength;
+  // activePage is 1-based
+  const index: number = (activePage - 1) * pageLength;
 
-  // const pages = Math.ceil(filteredDbLength / pageLength);
-
-  const filteredMoviesPart = filteredMedias.slice(
-    index,
-    Math.max(pageLength, pageLength * (activePage + 1))
-  );
+  const filteredMoviesPart = filteredMedias.slice(index, index + pageLength);
 
   /**
    * Scrolling Sidebar

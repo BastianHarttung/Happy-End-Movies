@@ -1,6 +1,7 @@
 import { makeAutoObservable, runInAction } from "mobx";
 import databaseStore from "../database-store";
-import paginationStore from "../pagination-store";
+import { PaginationStore } from "../pagination-store";
+import { IPaginationStoreInterface } from "../../models/interfaces/stores-interfaces/pagination-store-interface";
 import filterFormStore from "../filter-form-store";
 import {
   TCategoryFilter,
@@ -23,7 +24,8 @@ class ShowroomStore {
 
   databaseStore = databaseStore;
 
-  paginationStore = paginationStore;
+  // Own instance, so the showroom doesn't share its page state with the Filmsuche
+  paginationStore: IPaginationStoreInterface = new PaginationStore();
 
   filterFormStore = filterFormStore; // TODO
 
@@ -38,11 +40,23 @@ class ShowroomStore {
     this.isLoading = true;
     this.databaseStore.loadMoviesFromDbAndSetStates().then(() => {
       runInAction(() => {
-        this.filteredMedias = this.databaseStore.dbMedias;
-        this.filteredDbLength = this.databaseStore.dbLength;
+        this.setFilteredMedias(this.databaseStore.dbMedias);
         this.isLoading = false;
       });
     });
+  };
+
+  /**
+   * Set the filtered medias and update the pagination accordingly
+   * (recalculate pages and jump back to the first page)
+   */
+  private setFilteredMedias = (medias: (IMovieAllInfos | ITvAllInfos)[]) => {
+    this.filteredMedias = medias;
+    this.filteredDbLength = medias.length;
+    this.paginationStore.setPagesArray(
+      Math.max(1, Math.ceil(medias.length / this.paginationStore.pageLength))
+    );
+    this.paginationStore.setActivePage(1);
   };
 
   searchMovieDb = (
@@ -50,8 +64,7 @@ class ShowroomStore {
     searchCategory: TCategorySearch | undefined
   ) => {
     if (movieName.length === 0) {
-      this.filteredMedias = this.databaseStore.dbMedias;
-      this.filteredDbLength = this.databaseStore.dbMedias.length;
+      this.setFilteredMedias(this.databaseStore.dbMedias);
       window.location.hash = "";
     } else {
       window.location.hash = movieName;
@@ -73,8 +86,7 @@ class ShowroomStore {
         ? movie.title.toLowerCase().includes(movieName.toLowerCase())
         : movie.original_name.toLowerCase().includes(movieName.toLowerCase());
     });
-    this.filteredMedias = movieFilter;
-    this.filteredDbLength = movieFilter.length;
+    this.setFilteredMedias(movieFilter);
   }
 
   /**
@@ -108,14 +120,11 @@ class ShowroomStore {
         fskPosAge
       );
       console.log(filtered);
-      this.filteredMedias = filtered;
-      this.filteredDbLength = filtered.length;
-      // this.paginationStore.setActivePage(0); //TODO set page
+      this.setFilteredMedias(filtered);
       this.filterActive = true;
     } else {
       console.log("ungefiltert");
-      this.filteredMedias = movies;
-      this.filteredDbLength = movies.length;
+      this.setFilteredMedias(movies);
       this.filterActive = false;
     }
   };
