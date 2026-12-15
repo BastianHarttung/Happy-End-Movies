@@ -1,5 +1,5 @@
 import classes from "./castAndCrew.module.scss";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { FaChevronLeft, FaChevronRight, FaSearch } from "react-icons/fa";
 import PersonBox from "./personBox";
 import {
@@ -19,13 +19,18 @@ const CastAndCrew = ({ castAndCrew, classNameContent }: ICastAndCrewProps) => {
 
   const [searchActor, setSearchActor] = useState<string>("");
 
-  const [filteredActors, setFilteredActors] = useState<
-    (ICrewMovie | ICastMovie)[] | (ICrewTv | ICastTv)[]
-  >(castAndCrew);
+  const filteredActors = useMemo(
+    () => filterActors(castAndCrew ?? [], searchActor),
+    [castAndCrew, searchActor]
+  );
 
+  // Reset scroll position and recalculate scroll width whenever the shown list changes
   useEffect(() => {
+    const actorContainer = document.getElementById("actorContainer");
+    if (actorContainer) actorContainer.scroll(0, 0);
+    setScrollActors(0);
     setScrollWidth(getScrollWidth());
-  }, []);
+  }, [filteredActors]);
 
   return (
     <div className={`${classes.actorSearchContainer} ${classNameContent}`}>
@@ -48,72 +53,53 @@ const CastAndCrew = ({ castAndCrew, classNameContent }: ICastAndCrewProps) => {
       )}
 
       <div className={classes.searchContainer}>
-        <FaSearch
-          className={classes.searchBtn}
-          onClick={() => searchForActor(searchActor)}
-        />
+        <FaSearch className={classes.searchBtn} />
         <input
           type="text"
           placeholder="Suche Schauspieler oder Rolle"
           className={classes.searchInput}
           value={searchActor}
           onChange={(e) => setSearchActor(e.target.value)}
-          onKeyPress={keyPressEvent}
         />
         <div className={classes.lengthActors}>
-          (Gesamt: {castAndCrew.length} Schauspieler)
+          {searchActor.trim()
+            ? `(${filteredActors.length} von ${castAndCrew?.length ?? 0} Schauspielern)`
+            : `(Gesamt: ${castAndCrew?.length ?? 0} Schauspieler)`}
         </div>
       </div>
 
       <div id="actorContainer" className={classes.actorContainer}>
-        {castAndCrew
-          ? filteredActors.map((actor, index) => (
-              <PersonBox key={index} person={actor} />
-            ))
-          : ""}
+        {filteredActors.map((actor, index) => (
+          <PersonBox
+            key={"credit_id" in actor ? actor.credit_id : `${actor.id}-${index}`}
+            person={actor}
+          />
+        ))}
       </div>
     </div>
   );
 
-  //Searching and Filtering For Actor
-  function searchForActor(actorSearch: string) {
-    const actorSearchLow = actorSearch.toLowerCase();
-    if (actorSearchLow === "") {
-      console.log("alle actors anzeigen");
-      setFilteredActors(castAndCrew);
-    } else {
-      console.log("suche nach " + actorSearch);
-      // setFilteredActors(
-      //   castAndCrew.filter((actor: (ICrewMovie | ICastMovie) | (ICrewTv | ICastTv)) => {
-      //     if (actor.character) {
-      //       return (
-      //         actor.name.toLowerCase().includes(actorSearchLow) ||
-      //         actor.character.toLowerCase().includes(actorSearchLow)
-      //       );
-      //     } else {
-      //       let actorCharacter = false;
-      //       // for (let role of actor.roles) {   TODO
-      //       //   if (
-      //       //     role.character.toLowerCase().includes(actorSearchLow)
-      //       //   ) {
-      //       //     actorCharacter = true;
-      //       //   }
-      //       // }
-      //       return (
-      //         actor.name.toLowerCase().includes(actorSearchLow) ||
-      //         actorCharacter
-      //       );
-      //     }
-      //   })
-      // );
-    }
-  }
+  //Filter actors by name, character (movie cast / tv roles) or job (crew)
+  function filterActors(
+    actors: (ICrewMovie | ICastMovie)[] | (ICrewTv | ICastTv)[],
+    search: string
+  ): (ICrewMovie | ICastMovie | ICrewTv | ICastTv)[] {
+    const searchLow = search.trim().toLowerCase();
+    if (!searchLow) return actors;
 
-  //Listen if the Enter-Button is pressed
-  function keyPressEvent(event: any) {
-    if (event.key === "Enter") {
-      searchForActor(searchActor);
-    }
+    const matches = (value?: string | null) =>
+      !!value && value.toLowerCase().includes(searchLow);
+
+    return (actors as (ICrewMovie | ICastMovie | ICrewTv | ICastTv)[]).filter(
+      (actor) =>
+        matches(actor.name) ||
+        matches(actor.original_name) ||
+        ("character" in actor && matches(actor.character)) ||
+        ("job" in actor && matches(actor.job)) ||
+        ("roles" in actor &&
+          (actor.roles ?? []).some((role) => matches(role.character))) ||
+        ("jobs" in actor && (actor.jobs ?? []).some((job) => matches(job.job)))
+    );
   }
 
   //Set Scroll Width
